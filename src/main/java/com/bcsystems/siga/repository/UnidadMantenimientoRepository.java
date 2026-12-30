@@ -1,0 +1,1 @@
+package com.bcsystems.siga.repository; import com.bcsystems.siga.domain.UnidadMantenimiento; import org.springframework.data.jpa.repository.JpaRepository; public interface UnidadMantenimientoRepository extends JpaRepository<UnidadMantenimiento,Integer>{}

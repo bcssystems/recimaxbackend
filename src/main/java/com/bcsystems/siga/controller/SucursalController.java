@@ -34,7 +34,7 @@ public class SucursalController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('SUCURSALES_CREAR')")
+    @PreAuthorize("hasAnyAuthority('SUCURSALES_CREAR','VENTAS_CREAR')")
     public ResponseEntity<SucursalResponse> crear(@Valid @RequestBody SucursalRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(sucursalService.crear(request));
     }

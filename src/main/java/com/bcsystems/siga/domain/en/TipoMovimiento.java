@@ -8,5 +8,7 @@ public enum TipoMovimiento {
     CREACION,
     ACTUALIZACION,
     RECEPCION_PEDIDO,
-    RECEPCION
+    RECEPCION,
+    CONVERSION,
+    EMBARQUE
 }

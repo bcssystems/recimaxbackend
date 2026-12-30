@@ -1,4 +1,4 @@
--- Ejecutar una vez, con respaldo previo de intranet_siga.
+-- Ejecutar una vez, con respaldo previo de intranet_recimax.
 -- La nueva aplicación no conserva tokens utilizables durante la migración.
 
 UPDATE token

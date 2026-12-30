@@ -4,5 +4,8 @@ public record CategoriaRequest(
         Integer idCategoria,
         String nombre,
         String descripcion,
-        Boolean activo
+        Boolean activo,
+        Double precioCompra,
+        Double precioVenta,
+        Double precioEmbarque
 ) {}

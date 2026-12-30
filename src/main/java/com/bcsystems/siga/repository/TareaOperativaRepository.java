@@ -1,0 +1,1 @@
+package com.bcsystems.siga.repository; import com.bcsystems.siga.domain.TareaOperativa; import org.springframework.data.jpa.repository.JpaRepository; public interface TareaOperativaRepository extends JpaRepository<TareaOperativa,Integer>{}

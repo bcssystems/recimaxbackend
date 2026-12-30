@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.web.csrf.CsrfToken;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import com.bcsystems.siga.exception.InvalidEntryException;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -60,7 +61,12 @@ public class AuthController {
     public ResponseEntity<AuthResponse> refreshToken(
             @CookieValue(value = "SIGA_REFRESH", required = false) String refreshToken,
             HttpServletResponse response) {
-        return authenticatedResponse(authService.refreshToken(refreshToken), response);
+        try {
+            return authenticatedResponse(authService.refreshToken(refreshToken), response);
+        } catch (InvalidEntryException ex) {
+            deleteCookies(response);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
     }
 
     @PostMapping("/logout")

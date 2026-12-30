@@ -11,10 +11,15 @@ public record RecepcionResponse(
         String proveedorRfc,
         Integer idSucursal,
         String sucursalNombre,
+        Integer idCaja,
+        String cajaNombre,
         Integer idUsuario,
         String usuario,
         java.math.BigDecimal totalMetros,
         String nota,
         LocalDateTime fechaRecepcion,
-        List<RecepcionDetalleResponse> detalles
+        List<RecepcionDetalleResponse> detalles,
+        Integer idTipoPago,
+        String tipoPagoNombre,
+        String estado
 ) {}

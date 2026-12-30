@@ -23,13 +23,13 @@ public class RecepcionController {
     }
 
     @GetMapping("/stats")
-    @PreAuthorize("hasAuthority('RECEPCIONES_VER')")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_VER','VENTAS_VER')")
     public ResponseEntity<Map<String, Object>> stats() {
         return ResponseEntity.ok(recepcionService.stats());
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('RECEPCIONES_VER')")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_VER','VENTAS_VER')")
     public ResponseEntity<List<RecepcionResponse>> listar(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer idSucursal) {
@@ -37,15 +37,52 @@ public class RecepcionController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('RECEPCIONES_VER')")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_VER','VENTAS_VER')")
     public ResponseEntity<RecepcionResponse> obtenerPorId(@PathVariable Integer id) {
         return ResponseEntity.ok(recepcionService.obtenerPorId(id));
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('RECEPCIONES_CREAR')")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_CREAR','VENTAS_CREAR')")
     public ResponseEntity<RecepcionResponse> crear(@Valid @RequestBody RecepcionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(recepcionService.crear(request));
+    }
+
+    @GetMapping("/caja/{idCaja}/espera")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_VER','VENTAS_VER')")
+    public ResponseEntity<List<RecepcionResponse>> listarEsperas(@PathVariable Integer idCaja) {
+        return ResponseEntity.ok(recepcionService.listarEsperasPorCaja(idCaja));
+    }
+
+    @PostMapping("/espera")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_CREAR','VENTAS_CREAR')")
+    public ResponseEntity<RecepcionResponse> guardarEnEspera(@Valid @RequestBody RecepcionRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(recepcionService.guardarEnEspera(request));
+    }
+
+    @PutMapping("/{id}/espera")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_CREAR','VENTAS_CREAR')")
+    public ResponseEntity<RecepcionResponse> actualizarEspera(@PathVariable Integer id, @Valid @RequestBody RecepcionRequest request) {
+        return ResponseEntity.ok(recepcionService.actualizarEspera(id, request));
+    }
+
+    @GetMapping("/{id}/reanudar")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_VER','VENTAS_VER')")
+    public ResponseEntity<RecepcionResponse> reanudarEspera(@PathVariable Integer id) {
+        return ResponseEntity.ok(recepcionService.reanudarEspera(id));
+    }
+
+    @PostMapping("/{id}/finalizar-espera")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_CREAR','VENTAS_CREAR')")
+    public ResponseEntity<RecepcionResponse> finalizarEspera(@PathVariable Integer id) {
+        return ResponseEntity.ok(recepcionService.finalizarEspera(id));
+    }
+
+    @DeleteMapping("/{id}/cancelar-espera")
+    @PreAuthorize("hasAnyAuthority('RECEPCIONES_CREAR','VENTAS_CREAR')")
+    public ResponseEntity<Void> cancelarEspera(@PathVariable Integer id) {
+        recepcionService.cancelarEspera(id);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
