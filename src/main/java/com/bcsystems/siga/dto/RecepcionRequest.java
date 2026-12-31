@@ -11,5 +11,12 @@ public record RecepcionRequest(
         Integer idProveedor,
         Integer idTipoPago,
         String nota,
-        @NotEmpty List<RecepcionDetalleRequest> detalles
-) {}
+        @NotEmpty List<RecepcionDetalleRequest> detalles,
+        List<VentaPagoRequest> pagos
+) {
+    public RecepcionRequest(Integer idSucursal, Integer idCaja, Integer idProveedor,
+                            Integer idTipoPago, String nota,
+                            List<RecepcionDetalleRequest> detalles) {
+        this(idSucursal, idCaja, idProveedor, idTipoPago, nota, detalles, null);
+    }
+}

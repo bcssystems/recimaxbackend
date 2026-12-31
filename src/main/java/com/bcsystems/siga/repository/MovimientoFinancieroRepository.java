@@ -8,10 +8,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 public interface MovimientoFinancieroRepository extends JpaRepository<MovimientoFinanciero, Integer> {
     boolean existsByOrigenAndIdOrigen(String origen, Integer idOrigen);
     Optional<MovimientoFinanciero> findFirstByOrigenAndIdOrigenOrderByIdMovimientoAsc(String origen, Integer idOrigen);
+    List<MovimientoFinanciero> findAllByOrigenAndIdOrigen(String origen, Integer idOrigen);
 
     @Query("""
         SELECT m FROM MovimientoFinanciero m

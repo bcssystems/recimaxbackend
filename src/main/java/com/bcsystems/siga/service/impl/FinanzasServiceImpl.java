@@ -125,9 +125,26 @@ public class FinanzasServiceImpl implements FinanzasService {
 
     @Override
     @Transactional
+    public void registrarCompraPagos(Integer idRecepcion, List<VentaPagoRequest> pagos, Integer idSucursal, String folio) {
+        if (pagos == null || pagos.isEmpty()) return;
+        if (movimientoRepository.existsByOrigenAndIdOrigen("COMPRA", idRecepcion)) return;
+        Sucursal sucursal = sucursalRepository.findById(idSucursal).orElse(null);
+        for (VentaPagoRequest pago : pagos) {
+            if (pago == null || pago.monto() == null || pago.monto() <= 0) continue;
+            TipoPago tipoPago = tipoPagoRepository.findById(pago.idTipoPago())
+                    .orElseThrow(() -> new NotFoundException("Tipo de pago no encontrado"));
+            if (tipoPago.getCuentaFinanciera() == null)
+                throw new InvalidEntryException("El método de pago no tiene una cuenta financiera asignada");
+            crearMovimiento(tipoPago.getCuentaFinanciera(), tipoPago, "EGRESO", "COMPRA", pago.monto(),
+                    "COMPRA", idRecepcion, "Compra " + folio, sucursal);
+        }
+    }
+
+    @Override
+    @Transactional
     public void eliminarCompra(Integer idRecepcion) {
-        movimientoRepository.findFirstByOrigenAndIdOrigenOrderByIdMovimientoAsc("COMPRA", idRecepcion)
-                .ifPresent(m -> {
+        movimientoRepository.findAllByOrigenAndIdOrigen("COMPRA", idRecepcion)
+                .forEach(m -> {
                     CuentaFinanciera cuenta = m.getCuenta();
                     cuenta.setSaldo(safe(cuenta.getSaldo()) + ("EGRESO".equals(m.getTipo()) ? m.getMonto() : -m.getMonto()));
                     movimientoRepository.delete(m);

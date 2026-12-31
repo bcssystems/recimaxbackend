@@ -64,7 +64,12 @@ public class RecepcionServiceImpl implements RecepcionService {
     @Override
     @Transactional
     public RecepcionResponse crear(RecepcionRequest request) {
-        if (request.idTipoPago() == null) throw new InvalidEntryException("El método de pago es obligatorio para finalizar la compra");
+        List<VentaPagoRequest> pagos = request.pagos() == null ? List.of() : request.pagos().stream()
+                .filter(p -> p != null && p.monto() != null && p.monto() > 0).toList();
+        if (pagos.isEmpty() && request.idTipoPago() != null) {
+            pagos = List.of(new VentaPagoRequest(request.idTipoPago(), null, null));
+        }
+        if (pagos.isEmpty()) throw new InvalidEntryException("El método de pago es obligatorio para finalizar la compra");
         Sucursal sucursal = sucursalRepository.findById(request.idSucursal())
                 .orElseThrow(() -> new NotFoundException("Sucursal no encontrada"));
         Caja caja = request.idCaja() != null ? cajaRepository.findById(request.idCaja())
@@ -86,13 +91,15 @@ public class RecepcionServiceImpl implements RecepcionService {
         }
 
         java.math.BigDecimal cero = java.math.BigDecimal.ZERO;
+        TipoPago tipoPagoPrincipal = tipoPagoRepository.findById(pagos.get(0).idTipoPago())
+                .orElseThrow(() -> new NotFoundException("Tipo de pago no encontrado"));
         Recepcion recepcion = Recepcion.builder()
                 .folio(generarFolio())
                 .proveedor(proveedor)
                 .sucursal(sucursal)
                 .usuario(persona)
                 .caja(caja)
-                .tipoPago(tipoPagoRepository.findById(request.idTipoPago()).orElseThrow(() -> new NotFoundException("Tipo de pago no encontrado")))
+                .tipoPago(tipoPagoPrincipal)
                 .estado("COMPLETADA")
                 .totalMetros(cero)
                 .nota(request.nota())
@@ -186,27 +193,38 @@ public class RecepcionServiceImpl implements RecepcionService {
         if (totalCompra < 0) {
             throw new InvalidEntryException("El importe neto de la compra no puede ser negativo");
         }
+        if (request.pagos() != null && !request.pagos().isEmpty()) {
+            double sumaPagos = pagos.stream().mapToDouble(VentaPagoRequest::monto).sum();
+            if (Math.abs(sumaPagos - totalCompra) > 0.01) {
+                throw new InvalidEntryException("La suma de los pagos debe ser igual al total de la compra");
+            }
+        } else {
+            pagos = List.of(new VentaPagoRequest(request.idTipoPago(), totalCompra, null));
+        }
 
         recepcion.setTotalMetros(totalMetros);
         recepcion = recepcionRepository.save(recepcion);
-        finanzasService.registrarCompra(recepcion.getIdRecepcion(), totalCompra, request.idTipoPago(),
+        finanzasService.registrarCompraPagos(recepcion.getIdRecepcion(), pagos,
                 request.idSucursal(), recepcion.getFolio());
 
         if (caja != null) {
-            TipoPago tipoPago = tipoPagoRepository.findById(request.idTipoPago())
-                    .orElseThrow(() -> new NotFoundException("Tipo de pago no encontrado"));
-            actualizarFondoPorPago(caja, tipoPago, -totalCompra);
-            if (tipoPago.getCuentaFinanciera() != null
-                    && "EFECTIVO".equalsIgnoreCase(tipoPago.getCuentaFinanciera().getTipo())) {
-                if (caja.getSaldoActual() < totalCompra) {
+            for (VentaPagoRequest pago : pagos) {
+                TipoPago tipoPago = tipoPagoRepository.findById(pago.idTipoPago())
+                        .orElseThrow(() -> new NotFoundException("Tipo de pago no encontrado"));
+                double montoPago = pago.monto();
+                actualizarFondoPorPago(caja, tipoPago, -montoPago);
+                if (tipoPago.getCuentaFinanciera() != null
+                        && "EFECTIVO".equalsIgnoreCase(tipoPago.getCuentaFinanciera().getTipo())) {
+                    if (caja.getSaldoActual() < montoPago) {
                     throw new InvalidEntryException("Saldo insuficiente en caja para registrar la compra");
+                    }
+                    movimientoCajaRepository.save(MovimientoCaja.builder()
+                            .caja(caja).tipo(TipoMovimientoCaja.EGRESO).monto(montoPago)
+                            .motivo("Compra " + recepcion.getFolio()).usuario(persona)
+                            .fecha(LocalDateTime.now()).build());
+                    caja.setSaldoActual(caja.getSaldoActual() - montoPago);
+                    cajaRepository.save(caja);
                 }
-                movimientoCajaRepository.save(MovimientoCaja.builder()
-                        .caja(caja).tipo(TipoMovimientoCaja.EGRESO).monto(totalCompra)
-                        .motivo("Compra " + recepcion.getFolio()).usuario(persona)
-                        .fecha(LocalDateTime.now()).build());
-                caja.setSaldoActual(caja.getSaldoActual() - totalCompra);
-                cajaRepository.save(caja);
             }
         }
 
