@@ -31,8 +31,9 @@ public class ConfiguracionServiceImpl implements ConfiguracionService {
             Map.entry("tasaInteresMoraPagare", "5"),
             Map.entry("diasListaNegra", "90"),
             Map.entry("titularPagare", "PRISCILA ARONG KIM LOPEZ"),
-            Map.entry("descripcionEmpresa", "PRISCILA ARONG KIM LOPEZ / SIGA"),
-            Map.entry("direccionEmpresa", "")
+            Map.entry("descripcionEmpresa", "RECIMAX"),
+            Map.entry("direccionEmpresa", ""),
+            Map.entry("logoUrl", "assets/imgs/logorecimax.png")
     );
 
     private static final Map<String, String> DESCRIPCIONES = Map.ofEntries(
@@ -41,18 +42,25 @@ public class ConfiguracionServiceImpl implements ConfiguracionService {
             Map.entry("diasListaNegra", "Dias sin abonar para pasar automaticamente a lista negra"),
             Map.entry("titularPagare", "Nombre del titular que se imprime en el pagare"),
             Map.entry("descripcionEmpresa", "Nombre/datos de la empresa en tickets y documentos"),
-            Map.entry("direccionEmpresa", "Direccion de la empresa en tickets y documentos")
+            Map.entry("direccionEmpresa", "Direccion de la empresa en tickets y documentos"),
+            Map.entry("logoUrl", "Ruta del logo usado en tickets y documentos")
     );
 
     @PostConstruct
     public void inicializar() {
         DEFAULTS.forEach((clave, valor) -> {
-            if (configuracionRepository.findByClave(clave).isEmpty()) {
+            Optional<Configuracion> existente = configuracionRepository.findByClave(clave);
+            if (existente.isEmpty()) {
                 configuracionRepository.save(Configuracion.builder()
                         .clave(clave).valor(valor)
                         .descripcion(DESCRIPCIONES.get(clave))
                         .actualizadaEn(LocalDateTime.now())
                         .build());
+            } else if ("descripcionEmpresa".equals(clave)
+                    && "PRISCILA ARONG KIM LOPEZ / SIGA".equalsIgnoreCase(existente.get().getValor())) {
+                existente.get().setValor(valor);
+                existente.get().setActualizadaEn(LocalDateTime.now());
+                configuracionRepository.save(existente.get());
             }
         });
 
